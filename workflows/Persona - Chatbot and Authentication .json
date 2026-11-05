@@ -1,0 +1,1156 @@
+{
+  "name": "Persona - Chatbot and Authentication",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "89202618-a153-4456-a113-0ca5e81c107e",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        64
+      ],
+      "webhookId": "bf6b3ebe-7362-4032-bbbc-851c7a30f6db"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "096b6719-9e09-4942-8f82-6d236fa8c565",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "15f40959-cb90-460c-9b4c-ab681aed82f4",
+              "name": "message",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "24f4aaec-526f-4ed6-a7cc-8c6b405da331",
+      "name": "Extract Session and Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -480,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0a1f2d3-0001-4a00-8000-000000000001",
+              "name": "baseUrl",
+              "value": "http://localhost:5678",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "29f16da9-6f2c-42b3-a22f-63de550bf577",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        64
+      ],
+      "notes": "EDIT baseUrl: the public URL of your n8n instance, with no trailing slash (https://n8n.example.com)."
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "47VsfWoupckwgLQX",
+          "mode": "list",
+          "cachedResultName": "Sessions",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/47VsfWoupckwgLQX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('Extract Session and Message').first().json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "f7486c33-3392-404e-adc9-9912490da49a",
+      "name": "Look Up Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        0,
+        64
+      ],
+      "alwaysOutputData": true,
+      "notes": "Sessions columns: sessionId (string), authenticated (boolean), userId (string), expiresAt (date)."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6621602e-0d2b-4c0c-bdcc-afe315b3e414",
+              "leftValue": "={{ !!($json.authenticated === true && $json.userId && $json.expiresAt && new Date($json.expiresAt) > new Date()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d552ae02-aece-480c-bde2-5c979bd3a0b7",
+      "name": "Is Session Authenticated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
+                    "rightValue": "preferences",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "f0d01a1f-6b2f-47de-aa0f-755e6150f499"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Preferences"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other"
+        }
+      },
+      "id": "efe2abbe-47f4-489b-b87e-2713cf4d520e",
+      "name": "Route Authenticated",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        512,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
+                    "rightValue": "register",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "d6c29eb4-0f3b-49bf-aad7-64372634bab4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Register"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
+                    "rightValue": "login",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "2616ed99-66ec-4468-b93f-2e6bb4a0b636"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Login"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other"
+        }
+      },
+      "id": "4108472e-6682-4c6b-bbc3-9d51836f700b",
+      "name": "Route Unauthenticated",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        512,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Extract Session and Message').first().json.message }}",
+        "options": {
+          "systemMessage": "You are Persona's chatbot. The user is already authenticated by the workflow. Help them with questions about their newsletter and general guidance. You have no tools and no access to any user's private data. Never ask for or process passwords. Never claim to change settings yourself; if the user wants to change their preferences, tell them to type 'preferences'."
+        }
+      },
+      "id": "2da997ff-bdba-430c-81ad-7de2e3308438",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Extract Session and Message').first().json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "86f85a65-000e-431f-a89a-57088e3a0f0b",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_PREFERENCES_WORKFLOW_ID",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "userId": "={{ $('Look Up Session').first().json.userId }}",
+            "message": "={{ $('Extract Session and Message').first().json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "9fa25bc0-bcfe-4cd3-be05-1fc5ff01fe93",
+      "name": "Preferences Sub-workflow (CONFIGURE)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -208
+      ],
+      "disabled": true,
+      "notes": "Only remaining placeholder. userId comes from the verified Sessions row. The sub-workflow must return {output: '...'}."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1000000-0000-4000-8000-000000000001",
+              "name": "output",
+              "value": "={{ '[Register here](' + $('Config').first().json.baseUrl + '/form/55958d1d-0665-4761-af44-6505ca917b10?sessionId=' + encodeURIComponent($('Extract Session and Message').first().json.sessionId) + ')\\n\\nWhen you\\'re done, come back here and type \"login\".' }} ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a1f00e1-dec3-409b-a571-24b579f48b1d",
+      "name": "Register Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1000000-0000-4000-8000-000000000002",
+              "name": "output",
+              "value": "={{ '[Login here](' + $('Config').first().json.baseUrl + '/form/60eb9474-97c8-4b6d-b60a-fba6582073b7?sessionId=' + encodeURIComponent($('Extract Session and Message').first().json.sessionId) + ')\\n\\nWhen you\\'re done, come back here and say hi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ebd15c17-7853-4f48-a089-29a64adc97b7",
+      "name": "Login Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7e4d1a9-3c52-4f80-8e16-2a9d5c7f0b43",
+              "name": "output",
+              "value": "You need to be logged in to do that. Type \"login\" to sign in or \"register\" to create an account.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a21f7ef4-ddfd-40e1-82fa-6dc21acbdd0b",
+      "name": "Ask to Log In",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Create your Persona account",
+        "formDescription": "Your password is hashed on the server and never shown to the chatbot.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Password",
+              "fieldType": "password",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Confirm password",
+              "fieldType": "password",
+              "requiredField": true
+            },
+            {
+              "fieldName": "sessionId",
+              "fieldType": "hiddenField"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e982b2be-03a9-4097-87d8-ae6701192abf",
+      "name": "Register Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        880
+      ],
+      "webhookId": "55958d1d-0665-4761-af44-6505ca917b10"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst f = $input.first().json;\nconst email = String(f.Email || '').trim().toLowerCase();\nconst password = String(f.Password || '');\nconst confirm = String(f['Confirm password'] || '');\nconst sessionId = String(f.sessionId || '');\nlet error = '';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) error = 'Please enter a valid email address.';\nelse if (password.length < 10) error = 'Password must be at least 10 characters.';\nelse if (password !== confirm) error = 'Passwords do not match.';\nelse if (!sessionId) error = 'Missing chat session. Please open this page from the link in the chat.';\nif (error) return [{ json: { valid: false, error } }];\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\nreturn [{ json: { valid: true, email, passwordHash: salt + ':' + hash, userId: crypto.randomUUID(), sessionId } }];"
+      },
+      "id": "20be0f88-eac3-4b96-8c49-afe4aa39844a",
+      "name": "Validate and Hash",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        880
+      ],
+      "notes": "Uses scrypt with a random salt. Self-hosted n8n needs NODE_FUNCTION_ALLOW_BUILTIN=crypto. The plaintext password is dropped here and not passed on."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2000000-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.valid === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ab67628e-841d-4433-853c-b500c564ae71",
+      "name": "Is Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8RhrdXfRedpd5xZW",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      },
+      "id": "232f663e-c4d4-4a2a-abb5-b60480f0aac1",
+      "name": "Check Email Exists",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        0,
+        768
+      ],
+      "alwaysOutputData": true,
+      "notes": "Users table columns: userId, email, hashPassword, topics, preferredTime (all string)."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2000000-0000-4000-8000-000000000006",
+              "leftValue": "={{ !!$json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "559018b3-4ee8-48eb-9ebc-32975fb2d83a",
+      "name": "Email Already Used?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "8RhrdXfRedpd5xZW",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Validate and Hash').first().json.email }}",
+            "userId": "={{ $('Validate and Hash').first().json.userId }}",
+            "hashPassword": "={{ $('Validate and Hash').first().json.passwordHash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hashPassword",
+              "displayName": "hashPassword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "topics",
+              "displayName": "topics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preferredTime",
+              "displayName": "preferredTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c844d730-c6a0-4fd8-a499-c3b37963fa4e",
+      "name": "Create User",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        480,
+        880
+      ],
+      "notes": "FIXED: hashPassword column now receives the passwordHash output of Validate and Hash."
+    },
+    {
+      "parameters": {},
+      "id": "5831ba9f-e4d8-458c-b7e4-c528c4216d2f",
+      "name": "Registered",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        880
+      ],
+      "webhookId": "7da49d04-5b50-402c-bc21-70eec2a21654"
+    },
+    {
+      "parameters": {},
+      "id": "d5bcb7a9-57cb-4559-aa4f-90c8789ad29f",
+      "name": "Register Error",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1008
+      ],
+      "webhookId": "8c7ca25e-fb89-4a90-969d-543b11b099b3"
+    },
+    {
+      "parameters": {},
+      "id": "2774d2d1-a1ec-4fa2-9a00-e953e0cec126",
+      "name": "Email Taken",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        720
+      ],
+      "webhookId": "dd69f6dd-a373-4a99-bba1-13972b141c60"
+    },
+    {
+      "parameters": {
+        "formTitle": "Log in to Persona",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Password",
+              "fieldType": "password",
+              "requiredField": true
+            },
+            {
+              "fieldName": "sessionId",
+              "fieldType": "hiddenField"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87012e85-2ed5-49e0-a3fe-86e3d7aef753",
+      "name": "Login Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        1376
+      ],
+      "webhookId": "60eb9474-97c8-4b6d-b60a-fba6582073b7"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8RhrdXfRedpd5xZW",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ String($json.Email || '').trim().toLowerCase() }}"
+            }
+          ]
+        }
+      },
+      "id": "75ddc370-2c43-4f7d-a9b2-fc63c66d47b0",
+      "name": "Look Up User",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        1376
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst form = $('Login Form').first().json;\nconst row = $input.first().json;\nconst password = String(form.Password || '');\nconst sessionId = String(form.sessionId || '');\nconst stored = typeof row.hashPassword === 'string' ? row.hashPassword : '';\nconst parts = stored.includes(':') ? stored.split(':') : ['00'.repeat(16), '00'.repeat(64)];\nconst candidate = crypto.scryptSync(password, parts[0], 64);\nconst expected = Buffer.from(parts[1], 'hex');\nconst ok = !!stored && !!sessionId && expected.length === candidate.length && crypto.timingSafeEqual(candidate, expected);\nreturn [{ json: { ok, userId: ok ? row.userId : null, sessionId, expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString() } }];"
+      },
+      "id": "154e2450-78b9-4faf-bf40-1c5cd02190cc",
+      "name": "Verify Password",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        1376
+      ],
+      "notes": "FIXED: reads row.hashPassword (the real column name). Hashes even when the user does not exist (same timing) and compares in constant time. Session lifetime is 24h; change it in expiresAt."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3000000-0000-4000-8000-000000000004",
+              "leftValue": "={{ $json.ok === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "40ec9afb-3b7b-4ac9-8694-45ae8c9fd301",
+      "name": "Password OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "47VsfWoupckwgLQX",
+          "mode": "list",
+          "cachedResultName": "Sessions",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/47VsfWoupckwgLQX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sessionId": "={{ $json.sessionId }}",
+            "authenticated": true,
+            "userId": "={{ $json.userId }}",
+            "expiresAt": "={{ $json.expiresAt }}"
+          },
+          "matchingColumns": [
+            "sessionId"
+          ],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "authenticated",
+              "displayName": "authenticated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "expiresAt",
+              "displayName": "expiresAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d1e4b862-557f-4aee-baac-bd77607bc07e",
+      "name": "Create Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1296
+      ],
+      "notes": "The ONLY node that sets authenticated=true."
+    },
+    {
+      "parameters": {},
+      "id": "000976c1-f409-40a1-a37b-901b751fc599",
+      "name": "Logged In",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1296
+      ],
+      "webhookId": "6092b57d-0026-40de-841f-483b7a764f77"
+    },
+    {
+      "parameters": {},
+      "id": "6352baf2-1641-4f18-82f8-c4e69c6f96ad",
+      "name": "Login Failed",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        1472
+      ],
+      "webhookId": "aae14ded-8041-4b62-b42f-00d1c2db2893"
+    },
+    {
+      "parameters": {
+        "model": "=llama3.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        672,
+        192
+      ],
+      "id": "428a54e9-7344-434d-8907-46e73c5bd9a9",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "6QsDHBxJ0ZnaCkg3",
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Session and Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Session and Message": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Look Up Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up Session": {
+      "main": [
+        [
+          {
+            "node": "Is Session Authenticated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Session Authenticated?": {
+      "main": [
+        [
+          {
+            "node": "Route Authenticated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Unauthenticated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Authenticated": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Unauthenticated": {
+      "main": [
+        [
+          {
+            "node": "Register Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Login Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask to Log In",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Form": {
+      "main": [
+        [
+          {
+            "node": "Validate and Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Hash": {
+      "main": [
+        [
+          {
+            "node": "Is Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Check Email Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Email Exists": {
+      "main": [
+        [
+          {
+            "node": "Email Already Used?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Already Used?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Create User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Login Form": {
+      "main": [
+        [
+          {
+            "node": "Look Up User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up User": {
+      "main": [
+        [
+          {
+            "node": "Verify Password",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Password": {
+      "main": [
+        [
+          {
+            "node": "Password OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Password OK?": {
+      "main": [
+        [
+          {
+            "node": "Create Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d093895c-6517-4c29-bbf6-5ff8b95c8f55",
+  "meta": {
+    "instanceId": "fe3ee723177149037b31a72c5f9e9ea4d63003505bb9cefde9a3627d01675113"
+  },
+  "nodeGroups": [],
+  "id": "IQZnbZOd3bkEUiEd",
+  "tags": []
+}
