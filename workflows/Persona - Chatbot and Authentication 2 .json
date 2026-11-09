@@ -5,7 +5,7 @@
       "parameters": {
         "options": {}
       },
-      "id": "2651f665-2ca7-409e-867d-6443ed726fba",
+      "id": "38382453-4892-4baf-96bf-9dbdf09d2d3c",
       "name": "Chat Trigger",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.3,
@@ -36,7 +36,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "b52fc978-c14e-4091-9c60-353eb4ab630d",
+      "id": "53191560-3b56-4ab4-b09a-7df8139c3e45",
       "name": "Extract Session and Message",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -64,7 +64,7 @@
           ]
         }
       },
-      "id": "1cdd0e5c-acf6-480f-beca-d31172f3727b",
+      "id": "509f55d6-7af1-4893-862b-07145c86063a",
       "name": "Look Up Session",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
@@ -101,7 +101,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "6efce246-29ce-4d8c-a82d-692f7a4f7db8",
+      "id": "4f35dc8f-dc10-49fb-b359-bae5ac5c8f27",
       "name": "Is Session Authenticated?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -146,7 +146,7 @@
           "renameFallbackOutput": "Other"
         }
       },
-      "id": "cb957417-edc6-45fe-b557-70ee3ccafddf",
+      "id": "bdac36d7-00c0-48f2-8864-cf14bd4c0015",
       "name": "Route Authenticated",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -163,7 +163,7 @@
           "systemMessage": "You are Persona's chatbot. The user is already authenticated by the workflow. Help them with questions about their newsletter and general guidance. You have no tools and no access to any user's private data. Never ask for or process passwords. Never claim to change settings yourself; if the user wants to change their preferences, tell them to type 'preferences'."
         }
       },
-      "id": "a1ffa5b9-9875-4122-af3b-943edfb490d7",
+      "id": "f43c912e-3beb-4711-b811-2f2c4349bf17",
       "name": "AI Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
@@ -178,7 +178,7 @@
         "sessionKey": "={{ $('Extract Session and Message').first().json.sessionId }}",
         "contextWindowLength": 10
       },
-      "id": "874bee3f-fabb-486a-8f96-8de423d98d40",
+      "id": "34b378f0-afa3-4ef6-9b60-06a1bc66dd03",
       "name": "Simple Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
@@ -198,7 +198,7 @@
         432,
         192
       ],
-      "id": "9f351b7d-0f8d-4a82-a073-b5e64c832190",
+      "id": "6c67155a-039b-423e-b9d7-d1793ddb5f3e",
       "name": "Ollama Chat Model",
       "credentials": {
         "ollamaApi": {
@@ -248,7 +248,7 @@
         },
         "options": {}
       },
-      "id": "2d5ce8d9-3606-4081-ba57-5ed6a943b8d2",
+      "id": "9874a5ea-8774-479e-a1fc-7532e766431d",
       "name": "Preferences Sub-workflow (CONFIGURE)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
@@ -263,7 +263,7 @@
       "parameters": {
         "jsCode": "const m = $('Extract Session and Message').first().json;\nconst parts = String(m.message || '').trim().split(/\\s+/);\nreturn [{ json: {\n  command: (parts[0] || '').toLowerCase(),\n  email: (parts[1] || '').trim().toLowerCase(),\n  password: parts[2] || '',\n  confirm: parts[3] || '',\n  sessionId: String(m.sessionId || '')\n} }];"
       },
-      "id": "1f055a35-2c36-4aed-84a4-dbfb67c6d8e4",
+      "id": "1342d6ec-f0a7-4fa3-b60b-0049b92e8585",
       "name": "Parse Auth Command",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -333,7 +333,7 @@
           "renameFallbackOutput": "Other"
         }
       },
-      "id": "0dc7f946-1673-42ac-9d30-1b98fe899217",
+      "id": "522bf457-275e-47ea-8fac-b4c90f87a983",
       "name": "Route Unauthenticated",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -356,7 +356,7 @@
         },
         "options": {}
       },
-      "id": "74fa9e9d-b4e6-46b4-9259-75d06765158b",
+      "id": "160bce3a-792f-42a4-8070-b872c7527233",
       "name": "Ask to Log In",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -369,7 +369,7 @@
       "parameters": {
         "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst email = c.email;\nconst password = c.password;\nconst confirm = c.confirm;\nconst sessionId = c.sessionId;\nlet error = '';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) error = 'Please enter a valid email. Usage: register your@email.com password confirm-password';\nelse if (password.length < 10) error = 'Password must be at least 10 characters (no spaces).';\nelse if (password !== confirm) error = 'Passwords do not match. Usage: register your@email.com password confirm-password';\nelse if (!sessionId) error = 'Missing chat session. Please reload the chat.';\nif (error) return [{ json: { valid: false, error } }];\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\nreturn [{ json: { valid: true, email, passwordHash: salt + ':' + hash, userId: crypto.randomUUID(), sessionId } }];"
       },
-      "id": "6ba031d0-1274-42de-a833-fe937b0ead5c",
+      "id": "19092038-d2fc-4d1c-9927-0afef7071a4c",
       "name": "Validate and Hash",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -405,7 +405,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "dc8ef8be-56b9-4264-a3d8-83a3fb8a9bba",
+      "id": "17352acd-8e59-4422-86f4-e24c01b870da",
       "name": "Is Input Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -428,7 +428,7 @@
         },
         "options": {}
       },
-      "id": "d79349b2-f918-4a61-9e2c-d0a8964a1ace",
+      "id": "3ac3b122-e847-4733-9a58-93598b2b74cf",
       "name": "Register Error",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -442,10 +442,10 @@
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "8RhrdXfRedpd5xZW",
+          "value": "gjnXviw8nCZdJYjE",
           "mode": "list",
           "cachedResultName": "Users",
-          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
         },
         "filters": {
           "conditions": [
@@ -456,7 +456,7 @@
           ]
         }
       },
-      "id": "4c95cf5f-4823-4d11-8392-887cf771b8be",
+      "id": "f10d856a-cd64-4471-bfc3-6928a088dd40",
       "name": "Check Email Exists",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
@@ -493,7 +493,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "db17a725-6fdb-40ae-93eb-69fa1670d696",
+      "id": "a8a1ac43-19fe-4dad-b481-6431c4888b0a",
       "name": "Email Already Used?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -516,7 +516,7 @@
         },
         "options": {}
       },
-      "id": "fcca1a65-061d-4255-b17e-16e2038ab9b3",
+      "id": "e54a4041-28e2-4bd9-b335-e7ca8a4974bb",
       "name": "Email Taken",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -529,10 +529,10 @@
       "parameters": {
         "dataTableId": {
           "__rl": true,
-          "value": "8RhrdXfRedpd5xZW",
+          "value": "gjnXviw8nCZdJYjE",
           "mode": "list",
           "cachedResultName": "Users",
-          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -599,7 +599,7 @@
         },
         "options": {}
       },
-      "id": "961346ac-3c58-4bcf-b6a9-36af882bc652",
+      "id": "600763cf-7d4b-476a-b192-61052ce4ab0a",
       "name": "Create User",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
@@ -622,7 +622,7 @@
         },
         "options": {}
       },
-      "id": "517923cb-e940-4649-8c91-6363265286dd",
+      "id": "d6fc2997-efc9-409e-8113-e721dd53da2f",
       "name": "Registered",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -636,10 +636,10 @@
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "8RhrdXfRedpd5xZW",
+          "value": "gjnXviw8nCZdJYjE",
           "mode": "list",
           "cachedResultName": "Users",
-          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/8RhrdXfRedpd5xZW"
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
         },
         "filters": {
           "conditions": [
@@ -650,7 +650,7 @@
           ]
         }
       },
-      "id": "cae793f2-3a49-45b1-9df7-38b329f2e68d",
+      "id": "c6f9087c-b3d4-4eac-b05d-a7929f9bda12",
       "name": "Look Up User",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
@@ -664,7 +664,7 @@
       "parameters": {
         "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst row = $input.first().json;\nconst password = String(c.password || '');\nconst sessionId = String(c.sessionId || '');\nconst stored = typeof row.hashPassword === 'string' ? row.hashPassword : '';\nconst parts = stored.includes(':') ? stored.split(':') : ['00'.repeat(16), '00'.repeat(64)];\nconst candidate = crypto.scryptSync(password, parts[0], 64);\nconst expected = Buffer.from(parts[1], 'hex');\nconst ok = !!stored && !!password && !!sessionId && expected.length === candidate.length && crypto.timingSafeEqual(candidate, expected);\nreturn [{ json: { ok, userId: ok ? row.userId : null, sessionId, expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString() } }];"
       },
-      "id": "3681a591-1593-4556-887b-33b8ce9ad344",
+      "id": "2c20cb06-742f-4b40-8120-0446f4eb052c",
       "name": "Verify Password",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -700,7 +700,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "ad27a00d-c06b-4ac0-9015-553097d39be3",
+      "id": "21c5f56d-5f8c-4862-ad2e-89548985a27f",
       "name": "Password OK?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -785,7 +785,7 @@
         },
         "options": {}
       },
-      "id": "c7940c8a-4008-4f71-ac30-2749b47b04b5",
+      "id": "74b6395b-c095-47a3-81c2-ff7f57577606",
       "name": "Create Session",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
@@ -809,7 +809,7 @@
         },
         "options": {}
       },
-      "id": "76ed066f-b7df-4d36-81d6-bf1818fbb768",
+      "id": "680fbd54-2eb9-4c3e-82bc-866a5158af7e",
       "name": "Logged In",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -832,7 +832,7 @@
         },
         "options": {}
       },
-      "id": "8688d455-e8ae-4b0d-a3ad-cb9d7ff47536",
+      "id": "632e849b-8428-4e26-8279-09b02abdb39f",
       "name": "Login Failed",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -1091,11 +1091,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "094a5d60-c77e-4f98-92f2-064ab3212535",
+  "versionId": "df7d564e-03da-4f49-94bd-e58625238fc7",
   "meta": {
     "instanceId": "fe3ee723177149037b31a72c5f9e9ea4d63003505bb9cefde9a3627d01675113"
   },
   "nodeGroups": [],
-  "id": "SA6YgR8qZO4pXzgW",
+  "id": "ercDoIh3NDcObd30",
   "tags": []
 }
