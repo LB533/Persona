@@ -125,10 +125,10 @@
                 "conditions": [
                   {
                     "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
-                    "rightValue": "preferences",
+                    "rightValue": "/preferences",
                     "operator": {
                       "type": "string",
-                      "operation": "contains"
+                      "operation": "equals"
                     },
                     "id": "f0d01a1f-6b2f-47de-aa0f-755e6150f499"
                   }
@@ -136,7 +136,131 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "Preferences"
+              "outputKey": "/preferences"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0e96ca0d-2b0d-47be-80fe-13a74245447d",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
+                    "rightValue": "/logout",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/logout"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "96b865f1-2dda-4f96-8221-3d273c7cd8f2",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/confirm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/confirm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1dbcaa11-52f8-4422-970f-2c3c6e85f7a8",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/cancel",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/cancel"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "75f667c9-1aa2-43fd-b3af-3011027f8b8e",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/delete-account",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/delete-account"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a109ecc0-5cf1-4d69-a70d-95287a3648b8",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/confirm-delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/confirm-delete"
             }
           ]
         },
@@ -152,7 +276,7 @@
       "typeVersion": 3.2,
       "position": [
         272,
-        -112
+        -240
       ]
     },
     {
@@ -253,15 +377,15 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        560,
-        -208
+        16,
+        -656
       ],
       "disabled": true,
       "notes": "Only remaining placeholder. userId comes from the verified Sessions row. The sub-workflow must return {output: '...'}."
     },
     {
       "parameters": {
-        "jsCode": "const m = $('Extract Session and Message').first().json;\nconst parts = String(m.message || '').trim().split(/\\s+/);\nreturn [{ json: {\n  command: (parts[0] || '').toLowerCase(),\n  email: (parts[1] || '').trim().toLowerCase(),\n  password: parts[2] || '',\n  confirm: parts[3] || '',\n  sessionId: String(m.sessionId || '')\n} }];"
+        "jsCode": "const m = $('Extract Session and Message').first().json;\nconst parts = String(m.message || '').trim().split(/\\s+/);\nconst command = (parts[0] || '').toLowerCase();\n\nlet topics = [];\nlet preferred_time = '';\n\nif (command === 'register') {\n  const last = parts[parts.length - 1] || '';\n  const hasTime = parts.length > 4 && /^\\d{1,2}:\\d{2}$/.test(last);\n  preferred_time = hasTime ? last : '';\n  const topicTokens = parts.slice(4, hasTime ? -1 : undefined);\n\n  topics = topicTokens\n    .join(' ')\n    .split(',')\n    .map(t => t.trim())\n    .filter(t => t.length > 0);\n}\n\nreturn [{ json: {\n  command,\n  email: (parts[1] || '').trim().toLowerCase(),\n  password: parts[2] || '',\n  confirm: parts[3] || '',\n  topics,\n  preferred_time,\n  sessionId: String(m.sessionId || '')\n} }];"
       },
       "id": "1342d6ec-f0a7-4fa3-b60b-0049b92e8585",
       "name": "Parse Auth Command",
@@ -280,7 +404,7 @@
             {
               "conditions": {
                 "options": {
-                  "caseSensitive": false,
+                  "caseSensitive": true,
                   "leftValue": "",
                   "typeValidation": "loose",
                   "version": 2
@@ -304,7 +428,7 @@
             {
               "conditions": {
                 "options": {
-                  "caseSensitive": false,
+                  "caseSensitive": true,
                   "leftValue": "",
                   "typeValidation": "loose",
                   "version": 2
@@ -349,7 +473,7 @@
             {
               "id": "b7e4d1a9-3c52-4f80-8e16-2a9d5c7f0b43",
               "name": "output",
-              "value": "You need to be logged in to do that.\n\nCreate an account:\nregister your@email.com password confirm-password\n\nOr log in:\nlogin your@email.com password\n\n(Password: at least 10 characters, no spaces.)",
+              "value": "You need to be logged in to do that.\n\nCreate an account:\nregister your@email.com password confirm-password topic1, topic2  HH:MM\n\nOr log in:\nlogin your@email.com password\n\n(Password: at least 10 characters, no spaces.)",
               "type": "string"
             }
           ]
@@ -367,7 +491,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst email = c.email;\nconst password = c.password;\nconst confirm = c.confirm;\nconst sessionId = c.sessionId;\nlet error = '';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) error = 'Please enter a valid email. Usage: register your@email.com password confirm-password';\nelse if (password.length < 10) error = 'Password must be at least 10 characters (no spaces).';\nelse if (password !== confirm) error = 'Passwords do not match. Usage: register your@email.com password confirm-password';\nelse if (!sessionId) error = 'Missing chat session. Please reload the chat.';\nif (error) return [{ json: { valid: false, error } }];\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\nreturn [{ json: { valid: true, email, passwordHash: salt + ':' + hash, userId: crypto.randomUUID(), sessionId } }];"
+        "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst email = c.email;\nconst password = c.password;\nconst confirm = c.confirm;\nconst sessionId = c.sessionId;\nconst preferred_time = (c.preferred_time || '').trim();\n\nconst topics = (Array.isArray(c.topics) ? c.topics : String(c.topics || '').split(','))\n  .map(t => String(t).trim())\n  .filter(t => t.length > 0);\n\nconst usage = 'Usage: register your@email.com password confirm-password topic1,topic2 HH:MM';\n\nlet error = '';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email || '')) error = 'Please enter a valid email. ' + usage;\nelse if (!password || password.length < 10) error = 'Password must be at least 10 characters (no spaces).';\nelse if (password !== confirm) error = 'Passwords do not match. ' + usage;\nelse if (topics.length === 0) error = 'Please add at least one topic you are interested in. ' + usage;\nelse if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(preferred_time)) error = 'Please enter a preferred time in HH:MM format (e.g. 08:30). ' + usage;\nelse if (!sessionId) error = 'Missing chat session. Please reload the chat.';\n\nif (error) return [{ json: { valid: false, error } }];\n\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\n\nreturn [{\n  json: {\n    valid: true,\n    email,\n    passwordHash: salt + ':' + hash,\n    userId: crypto.randomUUID(),\n    sessionId,\n    topics: topics.join(','),\n    preferred_time\n  }\n}];"
       },
       "id": "19092038-d2fc-4d1c-9927-0afef7071a4c",
       "name": "Validate and Hash",
@@ -539,7 +663,9 @@
           "value": {
             "email": "={{ $('Validate and Hash').first().json.email }}",
             "userId": "={{ $('Validate and Hash').first().json.userId }}",
-            "hashPassword": "={{ $('Validate and Hash').first().json.passwordHash }}"
+            "hashPassword": "={{ $('Validate and Hash').first().json.passwordHash }}",
+            "topics": "={{ $('Validate and Hash').first().json.topics }}",
+            "preferredTime": "={{ $('Validate and Hash').first().json.preferred_time }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -840,6 +966,181 @@
         1520,
         800
       ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7e4d1a9-3c52-4f80-8e16-2a9d5c7f0b43",
+              "name": "output",
+              "value": "Are you sure you want to log out ? If yes, type /confirm, if not, type /cancel.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8e0696d-d5a7-4624-a126-21d7439f4d32",
+      "name": "Ask if the user wants to log out",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1312,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1000000-0000-4000-8000-000000000003",
+              "name": "output",
+              "value": "This action has been cancelled, you're still with us !",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b12f97ab-1c8d-487a-8bd6-1c2a59a3a31b",
+      "name": "Cancelling Logout",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "47VsfWoupckwgLQX",
+          "mode": "list",
+          "cachedResultName": "Sessions",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/47VsfWoupckwgLQX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d7a4c7a9-14a0-4756-b999-5b64f29a6025",
+      "name": "Delete Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -384
+      ],
+      "notes": "The ONLY node that sets authenticated=true."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1000000-0000-4000-8000-000000000003",
+              "name": "output",
+              "value": "You have been logged out.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e8f581cf-aafa-4f22-9521-2aff944d8037",
+      "name": "User Logs Out",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1648,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7e4d1a9-3c52-4f80-8e16-2a9d5c7f0b43",
+              "name": "output",
+              "value": "Are you sure you want to delete your account ? THIS ACTION IS NOT REVERSIBLE ! If yes, type /confirm-delete.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1def3e6-aee4-401e-b585-e18a3c6d92de",
+      "name": "Ask if the user wants to delete their account",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gjnXviw8nCZdJYjE",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "userId",
+              "keyValue": "={{ $json.userId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b50954f8-52c3-49f1-901c-a60df87a981a",
+      "name": "Delete User Account",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -64
+      ],
+      "notes": "The ONLY node that sets authenticated=true."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1000000-0000-4000-8000-000000000003",
+              "name": "output",
+              "value": "Your account has been terminated.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cac87d59-31a9-4ab4-8987-14640aee1298",
+      "name": "Account Terminated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1584,
+        -80
+      ]
     }
   ],
   "pinData": {},
@@ -898,6 +1199,41 @@
     "Route Authenticated": {
       "main": [
         [],
+        [
+          {
+            "node": "Ask if the user wants to log out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancelling Logout",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask if the user wants to delete their account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete User Account",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "AI Agent",
@@ -1084,14 +1420,41 @@
           }
         ]
       ]
+    },
+    "Ask if the user wants to log out": {
+      "main": [
+        []
+      ]
+    },
+    "Delete Session": {
+      "main": [
+        [
+          {
+            "node": "User Logs Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete User Account": {
+      "main": [
+        [
+          {
+            "node": "Account Terminated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "df7d564e-03da-4f49-94bd-e58625238fc7",
+  "versionId": "661f4964-016f-4de1-9dcc-75f639ebce9b",
   "meta": {
     "instanceId": "fe3ee723177149037b31a72c5f9e9ea4d63003505bb9cefde9a3627d01675113"
   },
