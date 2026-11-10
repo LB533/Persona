@@ -125,7 +125,7 @@
                 "conditions": [
                   {
                     "leftValue": "={{ $('Extract Session and Message').first().json.message }}",
-                    "rightValue": "/preferences",
+                    "rightValue": "/profile",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -136,7 +136,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "/preferences"
+              "outputKey": "/profile"
             },
             {
               "conditions": {
@@ -261,6 +261,79 @@
               },
               "renameOutput": true,
               "outputKey": "/confirm-delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3380a6f9-a4a0-4b09-8a6f-4f794e3f5bcb",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4046d671-9399-4d66-8b8d-221bebdefd68",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/change-topics",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/change-topics"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ea61b5ed-70c6-4524-807f-5b53bc84a864",
+                    "leftValue": "={{ $('Extract Session and Message').first().json.message.trim().toLowerCase() }}",
+                    "rightValue": "/change-hour",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/change-hour"
             }
           ]
         },
@@ -292,8 +365,8 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
       "position": [
-        560,
-        -16
+        640,
+        64
       ]
     },
     {
@@ -385,7 +458,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const m = $('Extract Session and Message').first().json;\nconst parts = String(m.message || '').trim().split(/\\s+/);\nconst command = (parts[0] || '').toLowerCase();\n\nlet topics = [];\nlet preferred_time = '';\n\nif (command === 'register') {\n  const last = parts[parts.length - 1] || '';\n  const hasTime = parts.length > 4 && /^\\d{1,2}:\\d{2}$/.test(last);\n  preferred_time = hasTime ? last : '';\n  const topicTokens = parts.slice(4, hasTime ? -1 : undefined);\n\n  topics = topicTokens\n    .join(' ')\n    .split(',')\n    .map(t => t.trim())\n    .filter(t => t.length > 0);\n}\n\nreturn [{ json: {\n  command,\n  email: (parts[1] || '').trim().toLowerCase(),\n  password: parts[2] || '',\n  confirm: parts[3] || '',\n  topics,\n  preferred_time,\n  sessionId: String(m.sessionId || '')\n} }];"
+        "jsCode": "const m = $('Extract Session and Message').first().json;\nconst parts = String(m.message || '').trim().split(/\\s+/);\nconst command = (parts[0] || '').toLowerCase();\n\nreturn [{ json: {\n  command,\n  email: (parts[1] || '').trim().toLowerCase(),\n  password: parts[2] || '',\n  confirm: parts[3] || '',\n  wordCount: parts.length,\n  sessionId: String(m.sessionId || '')\n} }];"
       },
       "id": "1342d6ec-f0a7-4fa3-b60b-0049b92e8585",
       "name": "Parse Auth Command",
@@ -473,7 +546,7 @@
             {
               "id": "b7e4d1a9-3c52-4f80-8e16-2a9d5c7f0b43",
               "name": "output",
-              "value": "You need to be logged in to do that.\n\nCreate an account:\nregister your@email.com password confirm-password topic1, topic2  HH:MM\n\nOr log in:\nlogin your@email.com password\n\n(Password: at least 10 characters, no spaces.)",
+              "value": "You need to be logged in to do that.\n\nCreate an account:\nregister your@email.com password confirm-password topic1, topic2  HH:MM\n\n(Topic1, topic2 are the topics you want for your newsletter, should you wish to have one (example: science, sports) ; HH:MM is the time (respectively Hours and Minutes) when you wish to receive the newsletter. \n\nOr log in:\nlogin your@email.com password\n\n(Password: at least 10 characters, no spaces.)",
               "type": "string"
             }
           ]
@@ -491,7 +564,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst email = c.email;\nconst password = c.password;\nconst confirm = c.confirm;\nconst sessionId = c.sessionId;\nconst preferred_time = (c.preferred_time || '').trim();\n\nconst topics = (Array.isArray(c.topics) ? c.topics : String(c.topics || '').split(','))\n  .map(t => String(t).trim())\n  .filter(t => t.length > 0);\n\nconst usage = 'Usage: register your@email.com password confirm-password topic1,topic2 HH:MM';\n\nlet error = '';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email || '')) error = 'Please enter a valid email. ' + usage;\nelse if (!password || password.length < 10) error = 'Password must be at least 10 characters (no spaces).';\nelse if (password !== confirm) error = 'Passwords do not match. ' + usage;\nelse if (topics.length === 0) error = 'Please add at least one topic you are interested in. ' + usage;\nelse if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(preferred_time)) error = 'Please enter a preferred time in HH:MM format (e.g. 08:30). ' + usage;\nelse if (!sessionId) error = 'Missing chat session. Please reload the chat.';\n\nif (error) return [{ json: { valid: false, error } }];\n\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\n\nreturn [{\n  json: {\n    valid: true,\n    email,\n    passwordHash: salt + ':' + hash,\n    userId: crypto.randomUUID(),\n    sessionId,\n    topics: topics.join(','),\n    preferred_time\n  }\n}];"
+        "jsCode": "const crypto = require('crypto');\nconst c = $('Parse Auth Command').first().json;\nconst email = c.email;\nconst password = c.password;\nconst confirm = c.confirm;\nconst sessionId = c.sessionId;\n\nconst usage = 'Usage: register your@email.com password confirm-password';\n\nlet error = '';\nif (c.wordCount !== 4) error = 'Please send exactly an email, a password and the same password again, with no spaces in the password. ' + usage;\nelse if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email || '')) error = 'Please enter a valid email. ' + usage;\nelse if (!password || password.length < 10) error = 'Password must be at least 10 characters (no spaces).';\nelse if (password !== confirm) error = 'Passwords do not match. ' + usage;\nelse if (!sessionId) error = 'Missing chat session. Please reload the chat.';\n\nif (error) return [{ json: { valid: false, error } }];\n\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\n\nreturn [{\n  json: {\n    valid: true,\n    email,\n    passwordHash: salt + ':' + hash,\n    userId: crypto.randomUUID(),\n    sessionId,\n    topics: '',\n    preferred_time: ''\n  }\n}];"
       },
       "id": "19092038-d2fc-4d1c-9927-0afef7071a4c",
       "name": "Validate and Hash",
@@ -928,7 +1001,7 @@
             {
               "id": "d1000000-0000-4000-8000-000000000004",
               "name": "output",
-              "value": "You're logged in ✅ (session valid for 24h). Say hi, or type \"preferences\" to change your newsletter settings.",
+              "value": "You're logged in ✅ (session valid for 24h). If you wish to know all the commands of the chabot, type /help.",
               "type": "string"
             }
           ]
@@ -986,8 +1059,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1312,
-        -544
+        1296,
+        -992
       ]
     },
     {
@@ -1009,8 +1082,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1360,
-        -288
+        1584,
+        -656
       ]
     },
     {
@@ -1038,8 +1111,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1136,
-        -384
+        1328,
+        -768
       ],
       "notes": "The ONLY node that sets authenticated=true."
     },
@@ -1062,8 +1135,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1648,
-        -400
+        2080,
+        -848
       ]
     },
     {
@@ -1085,8 +1158,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        -192
+        1520,
+        -496
       ]
     },
     {
@@ -1114,8 +1187,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1392,
-        -64
+        1952,
+        -464
       ],
       "notes": "The ONLY node that sets authenticated=true."
     },
@@ -1138,8 +1211,482 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1584,
-        -80
+        2448,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "47VsfWoupckwgLQX",
+          "mode": "list",
+          "cachedResultName": "Sessions",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/47VsfWoupckwgLQX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a401e1bd-aeec-479e-a958-ac78c8cd45e3",
+      "name": "Delete Session1",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -320
+      ],
+      "notes": "The ONLY node that sets authenticated=true."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1000000-0000-4000-8000-000000000003",
+              "name": "output",
+              "value": "={{ \"**Available commands:**\\n\\n- /help - show this list of commands\\n- /profile - view your profile\\n- /logout - ask if you want to log out\\n- /delete-account - ask if you want to delete your account\\n- /confirm-delete - permanently delete your account\\n- /confirm - confirm the logout action\\n- /cancel - cancel the logout action\\n- login - to log in\\n- register - to register an account\\n- /change-topics - change your preferred topics\\n- /change-hours - change your preferred hour\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "767b5d78-9f6f-4beb-89c0-a9bb6845857f",
+      "name": "Command list",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cba8bdc7-ed9c-44d2-8a88-f872d749be96",
+              "name": "output",
+              "value": "={{ \"**Your profile**\\n\\n- Email: \" + $json.email + \"\\n- Topics: \" + ($json.topics ? $json.topics.split(',').join(', ') : 'none') + \"\\n- Preferred time: \" + ($json.preferredTime || 'not set') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        928,
+        -1120
+      ],
+      "id": "23ff1354-9bbc-4bf0-b89b-f93fcb759861",
+      "name": "View Topics"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = String($('Extract Session and Message').first().json.message || '').trim();\nconst rest = text.replace(/^\\/change-topics\\s*/i, '');\n\nconst cleaned = rest\n  .split(',')\n  .map(t => t.normalize('NFKC').trim().toLowerCase())\n  .filter(t => /^[\\p{L}\\p{N} .&+#'-]{2,30}$/u.test(t))   // letters, digits, a few symbols, 2-30 chars\n  .filter(t => t.split(' ').length <= 4)                  // max 4 words per topic\n  .filter((t, i, a) => a.indexOf(t) === i)                // remove duplicates\n  .slice(0, 10);                                          // max 10 topics\n\nconst submitted = rest.split(',').filter(t => t.trim().length > 0).length;\n\nreturn [{ json: {\n  userId: $input.first().json.userId,\n  topics: cleaned.join(','),\n  valid: cleaned.length > 0,\n  ignored: submitted - cleaned.length   // number of topics rejected\n} }];"
+      },
+      "id": "4794706c-b476-4316-80e1-0006c4092b0c",
+      "name": "Parse Topics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1a10002-0000-4000-8000-0000000000a1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e41f93e6-86bb-4f42-a9f4-30d5cf0ce554",
+      "name": "Topics Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gjnXviw8nCZdJYjE",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "userId",
+              "keyValue": "={{ $json.userId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "topics": "={{ $json.topics }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hashPassword",
+              "displayName": "hashPassword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "topics",
+              "displayName": "topics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preferredTime",
+              "displayName": "preferredTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "15092255-a1a9-40d0-ba0f-9d73c2eb4071",
+      "name": "Update Topics",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1a10004-0000-4000-8000-0000000000a4",
+              "name": "output",
+              "value": "={{ 'Your topics are now: ' + $('Parse Topics').first().json.topics.split(',').join(', ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "41949743-b0c8-40a1-b7e4-cc79fd2e2050",
+      "name": "Topics Updated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3152,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1a10005-0000-4000-8000-0000000000a5",
+              "name": "output",
+              "value": "Please add your topics after the command, for example: /change-topics AI news, space, sports",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bdf543c4-be82-4470-a18c-f9a2a85d5913",
+      "name": "Topics Usage",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2816,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gjnXviw8nCZdJYjE",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "userId",
+              "keyValue": "={{ $json.userId }}"
+            }
+          ]
+        }
+      },
+      "id": "d41d77ee-dc79-437c-871d-9725d568db0a",
+      "name": "Look Up Profile",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        576,
+        -944
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = String($('Extract Session and Message').first().json.message || '').trim();\nconst value = text.replace(/^\\/change-hours\\s*/i, '').trim();\n\n// HH:MM, from 00:00 to 23:59 (a single-digit hour like 8:30 is accepted and padded to 08:30)\nconst match = value.match(/^([01]?\\d|2[0-3]):([0-5]\\d)$/);\nconst preferredHour = match ? match[1].padStart(2, '0') + ':' + match[2] : '';\n\nreturn [{ json: {\n  userId: $input.first().json.userId,\n  preferredHour,\n  valid: match !== null\n} }];"
+      },
+      "id": "431e2b41-15e8-4cca-87fe-2cdffe04ef75",
+      "name": "Parse Hour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1a10002-0000-4000-8000-0000000000a1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9a54f968-c79e-4f02-bd8d-a5ff9b7e9eb4",
+      "name": "Hours Valid?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1888,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gjnXviw8nCZdJYjE",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "/projects/JZ7f3d6f1TM0hLWa/datatables/gjnXviw8nCZdJYjE"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "userId",
+              "keyValue": "={{ $json.userId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "topics": "=",
+            "preferredTime": "={{ $json.preferredTime }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hashPassword",
+              "displayName": "hashPassword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "topics",
+              "displayName": "topics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preferredTime",
+              "displayName": "preferredTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "53e7cfa5-67ea-4a3e-b0d6-82624ee92b9f",
+      "name": "Update Hours",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1a10005-0000-4000-8000-0000000000a5",
+              "name": "output",
+              "value": "Please add your hour after the command, for example: /change-hours  08:30",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5114d372-a064-4433-bd77-8b1c67af75ce",
+      "name": "Hours Usage",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2336,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1a10004-0000-4000-8000-0000000000a4",
+              "name": "output",
+              "value": "={{ 'Your preferred hour is now: ' + $('Parse Hour').first().json.preferredHour }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46a2cd58-3f6a-4a68-a7a1-10e227ed9e2e",
+      "name": "Hour Updated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2512,
+        16
       ]
     }
   ],
@@ -1198,7 +1745,13 @@
     },
     "Route Authenticated": {
       "main": [
-        [],
+        [
+          {
+            "node": "Look Up Profile",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Ask if the user wants to log out",
@@ -1229,7 +1782,28 @@
         ],
         [
           {
-            "node": "Delete User Account",
+            "node": "Delete Session1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Command list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Topics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Hour",
             "type": "main",
             "index": 0
           }
@@ -1447,14 +2021,121 @@
           }
         ]
       ]
+    },
+    "Delete Session1": {
+      "main": [
+        [
+          {
+            "node": "Delete User Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Topics": {
+      "main": [
+        [
+          {
+            "node": "Topics Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topics Valid?": {
+      "main": [
+        [
+          {
+            "node": "Update Topics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Topics Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Topics": {
+      "main": [
+        [
+          {
+            "node": "Topics Updated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up Profile": {
+      "main": [
+        [
+          {
+            "node": "View Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Hour": {
+      "main": [
+        [
+          {
+            "node": "Hours Valid?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hours Valid?1": {
+      "main": [
+        [
+          {
+            "node": "Update Hours",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hours Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Hours": {
+      "main": [
+        [
+          {
+            "node": "Hour Updated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "661f4964-016f-4de1-9dcc-75f639ebce9b",
+  "versionId": "95e0314a-7999-431e-b660-6b6787b568f3",
   "meta": {
     "instanceId": "fe3ee723177149037b31a72c5f9e9ea4d63003505bb9cefde9a3627d01675113"
   },
