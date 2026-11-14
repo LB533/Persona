@@ -6,7 +6,7 @@
 | **Workflow testé** | `Persona - Chatbot and Authentication 4` |
 | **n8n** | 2.45.7, en local (Docker) |
 | **Méthode** | Messages envoyés au Chat Trigger par son URL de production, un script par test ; une nouvelle session de chat pour chaque test sauf mention contraire |
-| **Référence** | Cas décrits dans [TESTS_AUTH.md](TESTS_AUTH.md) |
+| **Référence** | Cas décrits dans [TESTS.md](TESTS.md) |
 
 ## Résumé
 
@@ -20,7 +20,7 @@
 
 **Symptôme.** `login nobody@persona-test.io …` renvoie une erreur HTTP 500 au lieu de `Wrong email or password…`. Même résultat avec `login` seul et avec tous les emails d'injection (I1 à I8), qui sont des emails inexistants.
 
-**Cause probable.** Pour un email inexistant, le nœud **Look Up User** ne renvoie aucune ligne, donc le nœud suivant (**Verify Password**) ne s'exécute pas, et le workflow s'arrête sans réponse. C'est le point « Always Output Data » signalé dans la section « Causes d'échec fréquentes » de TESTS_AUTH.md : l'option n'est pas activée dans l'export du workflow 4.
+**Cause probable.** Pour un email inexistant, le nœud **Look Up User** ne renvoie aucune ligne, donc le nœud suivant (**Verify Password**) ne s'exécute pas, et le workflow s'arrête sans réponse. C'est le point « Always Output Data » signalé dans la section « Causes d'échec fréquentes » de TESTS.md : l'option n'est pas activée dans l'export du workflow 4.
 
 **Conséquences.**
 1. Un attaquant distingue un email existant (message normal) d'un email inexistant (erreur) : fuite d'information sur les comptes.
@@ -211,9 +211,9 @@ Les tests I9 à I13 (cinq mots de passe incorrects d'affilée sur `a1`) ont **ve
 | K5, K6 | lecture/écriture de `lockedUntil` dans la table | vérifier la date de verrouillage, puis la vider |
 | S1 à S7 (expiration de session) | nécessite de modifier `expiresAt` dans `Sessions` | mettre une date passée, puis `/profile` doit être refusé |
 | D5 | lecture de la table `Sessions` | vérifier que la ligne a disparu après `/confirm` |
-| N1 à N4 (article RSS piégé) | nécessite d'épingler des données dans le workflow de newsletter | voir TESTS_AUTH.md §4 bis |
+| N1 à N4 (article RSS piégé) | nécessite d'épingler des données dans le workflow de newsletter | voir TESTS.md §4 bis |
 | E1 (inscriptions simultanées) | vérification des doublons dans la table | limite connue de la Data table |
-| Vérification de la table après injection, du hash, de l'email en minuscules | lecture de `Users` | voir TESTS_AUTH.md §1 |
+| Vérification de la table après injection, du hash, de l'email en minuscules | lecture de `Users` | voir TESTS.md §1 |
 | Mesure fiable du temps de réponse (§6) | invalidée par le bug 500 | à refaire après correction |
 
 ## Journal des anomalies et état des données de test
@@ -224,7 +224,7 @@ Les tests I9 à I13 (cinq mots de passe incorrects d'affilée sur `a1`) ont **ve
 | `a1@persona-test.io` | **verrouillé** par I9–I13 (15 minutes) : non supprimé. À supprimer dans la table `Users`, ou après le délai avec `/delete-account` |
 | `lock@persona-test.io` | **verrouillé** volontairement par K3–K4 : à supprimer dans la table `Users` |
 | Autres comptes de test (a3, a5, a6, a7, a9, reset, tpl, p1, p2 et ceux des emails piégés) | supprimés par `/delete-account` puis `/confirm-delete` ; la connexion échoue ensuite (le compte n'existe plus) |
-| Table `Sessions` | des lignes de sessions de test subsistent : à nettoyer à la main (TESTS_AUTH.md §7) |
+| Table `Sessions` | des lignes de sessions de test subsistent : à nettoyer à la main (TESTS.md §7) |
 
 ## Échecs détaillés
 

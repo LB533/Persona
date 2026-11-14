@@ -7,7 +7,7 @@ Workflows de référence :
 - `workflows/Persona - Chatbot and Authentication 4.json` : chatbot, authentification, préférences.
 - `workflows/Persona-Wokflow-newsletter.json` : récupération des news, rédaction par l'IA, envoi.
 
-Les tests détaillés de l'inscription et de la connexion sont dans [Doc/TESTS_AUTH.md](Doc/TESTS_AUTH.md).
+Les tests détaillés de l'inscription et de la connexion sont dans [Doc/TESTS.md](Doc/TESTS.md).
 
 ## 1. Principe général
 
@@ -70,7 +70,7 @@ Chat Trigger → Extract Session and Message → Look Up Session → Is Session 
 
 ## 5. Comment tester
 
-- **Inscription et connexion** : suivre [Doc/TESTS_AUTH.md](Doc/TESTS_AUTH.md), cas par cas.
+- **Inscription et connexion** : suivre [Doc/TESTS.md](Doc/TESTS.md), cas par cas.
 - **Verrouillage** : 5 mauvais mots de passe d'affilée, puis le bon : refus pendant 15 minutes.
 - **Isolation entre comptes** : avec deux comptes A et B, modifier les sujets de A ; ceux de B ne changent pas.
 - **Expiration** : mettre `expiresAt` dans le passé dans la table `Sessions` ; le message suivant est refusé.
@@ -93,10 +93,3 @@ Chat Trigger → Extract Session and Message → Look Up Session → Is Session 
 10. **Pas de preuve de consentement** enregistrée à l'inscription.
 11. **Stack Docker.** `sandbox-runner-1` est en mode `privileged`. Les ports de `sandbox-api`, `runners` et `searxng` ne doivent jamais être exposés ; seul `5678` peut l'être.
 12. **Clé de chiffrement n8n** (`N8N_ENCRYPTION_KEY`) : la perdre rend les credentials illisibles, la divulguer les expose.
-
-## 7. Bonnes pratiques pour l'équipe
-
-- Ne jamais commiter `n8n/.env` ni exporter un workflow contenant un en-tête `Authorization`.
-- Après chaque export, rechercher `password`, `apikey`, `Bearer`, `token`.
-- Toute nouvelle commande doit passer par la vérification de session et filtrer par le `userId` de la session.
-- Toute nouvelle donnée envoyée à l'IA doit être traitée comme non fiable.
