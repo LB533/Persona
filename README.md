@@ -1,11 +1,10 @@
 # Persona
 
-Agrégateur de news personnalisé par IA, **sans interface graphique**, construit avec **n8n**.
-L'utilisateur crée son compte et règle tout depuis un **chatbot** : ses sujets, son heure
-d'envoi, son abonnement. Il reçoit ensuite une **newsletter** par email, composée d'articles
-de plusieurs médias, choisis selon ses sujets et résumés par une IA locale.
+**Persona** est un produit conçu avec **n8n** qui propose à chaque utilisateur une
+**newsletter personnalisée** : il choisit ses sujets et l'heure qui lui convient, puis reçoit
+par email une sélection d'actualités récentes, avec un résumé et un lien pour chaque article.
 
-> **État du projet :** prototype fonctionnel. Les limites connues sont listées en fin de document.
+Tout se pilote depuis un **chatbot**.
 
 ## Sommaire
 
