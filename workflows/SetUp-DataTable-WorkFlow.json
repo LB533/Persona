@@ -1,0 +1,137 @@
+{
+  "name": "SetUp-DataTable-WorkFlow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "60548637-c7a4-48c4-a0d1-ba7544563f0e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Users",
+        "columns": {
+          "column": [
+            {
+              "name": "userId"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "hashPassword"
+            },
+            {
+              "name": "topics"
+            },
+            {
+              "name": "preferredTime"
+            },
+            {
+              "name": "suscribed",
+              "type": "boolean"
+            },
+            {
+              "name": "failCount",
+              "type": "number"
+            },
+            {
+              "name": "lockedUntil"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        0
+      ],
+      "id": "e35aeea5-fa13-4e34-972b-c3452df55755",
+      "name": "Create Users"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Sessions",
+        "columns": {
+          "column": [
+            {
+              "name": "sessionId"
+            },
+            {
+              "name": "userId"
+            },
+            {
+              "name": "authenticated",
+              "type": "boolean"
+            },
+            {
+              "name": "expiresAt",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        0
+      ],
+      "id": "52d22536-9b92-46fb-b722-79e1c9035a8c",
+      "name": "Create Sessions"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Create Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Users": {
+      "main": [
+        [
+          {
+            "node": "Create Sessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8d99b8b0-fca3-46d4-8f9e-f0908b851301",
+  "meta": {
+    "instanceId": "f219cc63ce92b46f9c6e5990c727ccbdb4bb51bb8d5deda37fd00e04f5e12702"
+  },
+  "nodeGroups": [],
+  "id": "fGgMkRye6GsmFm0K",
+  "tags": []
+}

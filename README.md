@@ -331,3 +331,27 @@ Erreurs d'installation et d'utilisation (Docker, Ollama, Data tables, chat, SMTP
 - **Data tables :** adaptées à un prototype (unicité de l'email vérifiée par le workflow, pas par
   la base). Une version de production utiliserait PostgreSQL.
 - **Quota SMTP :** 300 emails par jour avec l'offre gratuite de Brevo.
+
+---
+
+## Refaire le setup après un `docker compose down -v`
+
+L'option `-v` supprime le volume `n8n-data` : compte n8n, workflows, Data tables et credentials
+disparaissent. Le fichier `n8n/.env` et le modèle Ollama ne sont pas touchés.
+
+1. `cd n8n && docker compose up -d`, puis ouvrez <http://localhost:5678> et recréez le compte propriétaire.
+2. Importez [workflows/SetUp-DataTable-WorkFlow.json](workflows/SetUp-DataTable-WorkFlow.json) et
+   exécutez-le une fois (**Execute workflow**) : il crée les tables `Users` et `Sessions`.
+3. Recréez les credentials (**Overview** → **Credentials** → **Create credential**) :
+   - **Ollama** : Base URL `http://host.docker.internal:11434`, API Key vide.
+   - **SMTP** : celui de Brevo (`smtp-relay.brevo.com`, port `587`, SSL/TLS désactivé, identifiant et
+     clé SMTP Brevo) ou de Gmail (`smtp.gmail.com`, port `587`, mot de passe d'application).
+   Détail champ par champ et erreurs fréquentes : [Doc/CREDENTIALS.md](Doc/CREDENTIALS.md).
+4. Importez les workflows newsletter puis chatbot, puis :
+   - workflow newsletter : dans le nœud **Ollama Model**, choisissez votre credential Ollama et le
+     modèle `mistral:7b` ;
+   - workflow newsletter : dans **Send an Email** et **Send an Email1**, choisissez votre credential
+     SMTP et mettez votre adresse d'expéditeur vérifiée dans **From Email** ;
+   - chatbot : dans **Newsletter Sub - Workflow**, re-sélectionnez le workflow newsletter ;
+   - nœuds **Data table** : vérifiez qu'ils pointent sur `Users` ou `Sessions` (mode **By Name**).
+5. Cliquez sur **Publish** pour les deux workflows.
